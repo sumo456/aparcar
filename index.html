@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Registro de aparcamiento</title>
+<meta name="claude:search" content="Registro personal de aparcamiento en la calle. Usa la ubicación del navegador para medir cuánto se tarda en encontrar sitio y cuánto se paga en cada destino, con estadísticas e historial. Incluye el horario de zona azul y verde de Granollers. Parecido a un cuaderno de aparcamientos o un tracker de trayectos.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&display=swap">
+<style>
+/* Plan: utilitario, una columna móvil; marino de base, verde/azul/gris = Àrea Verda/Blava/Gratis */
+:root{--bg:#F3F5F7;--card:#FFFFFF;--ink:#14213D;--muted:#4A5563;--line:#E1E6EB;--btn:#14213D;--on-btn:#FFFFFF;--verda:#1E8E5A;--verda-soft:#E3F3EA;--verda-ink:#17734A;--blava:#2F6FED;--blava-soft:#E6EEFD;--blava-ink:#1B4FC0;--gratis:#8C97A3;--gratis-soft:#EDF0F3;--warn-soft:#FBEBCF;--warn-ink:#6B4000;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0E1420;--card:#18202F;--ink:#EAF0F7;--muted:#A5B0BE;--line:#2A3446;--btn:#EAF0F7;--on-btn:#14213D;--verda-soft:#173A2B;--verda-ink:#6FD3A2;--blava-soft:#1B2A4A;--blava-ink:#8FB2FF;--gratis-soft:#252E3D;--warn-soft:#3F3015;--warn-ink:#F2C26B;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0E1420;--card:#18202F;--ink:#EAF0F7;--muted:#A5B0BE;--line:#2A3446;--btn:#EAF0F7;--on-btn:#14213D;--verda-soft:#173A2B;--verda-ink:#6FD3A2;--blava-soft:#1B2A4A;--blava-ink:#8FB2FF;--gratis-soft:#252E3D;--warn-soft:#3F3015;--warn-ink:#F2C26B;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:Figtree,system-ui,sans-serif;font-size:16px;line-height:1.4}
+main{max-width:480px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+h1{margin:0;font-size:24px;line-height:30px;text-wrap:balance}
+h2{margin:0 0 8px;font-size:17px;line-height:22px;text-wrap:balance}
+p{margin:0}
+.muted{color:var(--muted);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.card h2{margin:0}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.between{justify-content:space-between}
+button,.btn{font:inherit;font-weight:600;min-height:48px;padding:0 16px;border-radius:14px;border:2px solid var(--btn);background:var(--btn);color:var(--on-btn);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+button.ghost,.btn.ghost{background:transparent;color:var(--ink)}
+button.small{min-height:40px;font-size:14px;padding:0 12px}
+button.full,.btn.full{width:100%}
+button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--blava);outline-offset:2px}
+label{font-size:14px;color:var(--muted);display:block;margin-bottom:4px}
+input,select,textarea{font:inherit;width:100%;min-height:48px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:88px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600}
+.chip::before{content:"";width:8px;height:8px;border-radius:4px;background:currentColor}
+.z-verda{background:var(--verda-soft);color:var(--verda-ink)}
+.z-blava{background:var(--blava-soft);color:var(--blava-ink)}
+.z-gratis,.z-otra{background:var(--gratis-soft);color:var(--muted)}
+.status{border-radius:14px;padding:12px 16px;background:var(--gratis-soft)}
+.status.pay{background:var(--warn-soft);color:var(--warn-ink)}
+.status.free{background:var(--verda-soft);color:var(--verda-ink)}
+.status strong{display:block;font-size:17px}
+.timer{font-size:44px;line-height:48px;font-weight:700;font-variant-numeric:tabular-nums}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{background:var(--bg);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-size:22px;line-height:26px;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+.bar{height:10px;border-radius:5px;background:var(--gratis-soft);overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.zones{display:flex;flex-direction:column;gap:8px}
+.hist{display:flex;flex-direction:column}
+.hist li{list-style:none;padding:10px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}
+.hist{margin:0;padding:0}
+.tag{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.radios{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.radios label{margin:0;color:var(--ink);font-size:15px;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.radios input{width:auto;min-height:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header class="row between">
+    <div>
+      <h1>Registro de aparcamiento</h1>
+      <p class="muted" id="locLine">Buscando tu ubicación…</p>
+    </div>
+    <button class="ghost small" data-act="loc" type="button">Actualizar ubicación</button>
+  </header>
+  <section id="status" aria-live="polite"></section>
+  <section class="card" id="main" aria-label="Aparcar ahora"></section>
+  <section class="card" id="stats" aria-label="Estadísticas del destino"></section>
+  <section class="card" id="history" aria-label="Historial"></section>
+  <section class="card" id="places" aria-label="Destinos"></section>
+  <section class="card" id="backup" aria-label="Copia de seguridad"></section>
+  <p class="muted" id="msg" role="status"></p>
+</main>
+<script>
+(function(){
+var KEY='aparcar.v1';
+var ZONES={verda:'Àrea Verda',blava:'Àrea Blava',gratis:'Gratis',otra:'Otra'};
+var me=null, meErr='', ui={}, tick=null;
+
+/* ---------- datos ---------- */
+function seed(){
+  function mk(d,h,m,search,zone,cost,stay){
+    var t=new Date(); t.setDate(t.getDate()-d); t.setHours(h,m,0,0);
+    var s=t.getTime(), p=s+search*60000;
+    return {id:'ex'+d+h,destId:'granollers',tStart:s,tPark:p,tEnd:p+stay*60000,zone:zone,cost:cost,ex:true};
+  }
+  return {
+    places:[{id:'granollers',name:'Granollers, Plaça de la Porxada (aprox.)',lat:41.6083,lng:2.2878,rules:'granollers'}],
+    sessions:[mk(1,9,5,12,'blava',2.2,90),mk(3,17,10,4,'verda',2.4,60),mk(5,11,30,18,'gratis',0,180),mk(8,9,45,9,'blava',1.5,60),mk(10,16,40,6,'verda',3.1,120)],
+    cur:null, selId:'granollers'
+  };
+}
+function load(){
+  try{var r=localStorage.getItem(KEY); if(r){var d=JSON.parse(r); if(d&&d.places&&d.sessions) return d;}}catch(e){}
+  return seed();
+}
+var db=load();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}}
+function place(id){for(var i=0;i<db.places.length;i++) if(db.places[i].id===id) return db.places[i]; return null;}
+function sel(){return place(db.cur?db.cur.destId:db.selId)||db.places[0];}
+
+/* ---------- utilidades ---------- */
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function $(id){return document.getElementById(id);}
+function money(v){return (v||0).toLocaleString('es-ES',{style:'currency',currency:'EUR'});}
+function hhmm(t){return new Date(t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});}
+function dayLabel(t){return new Date(t).toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'});}
+function mins(v){return v<1?'<1 min':Math.round(v)+' min';}
+function mmss(ms){var s=Math.max(0,Math.floor(ms/1000)),m=Math.floor(s/60);return m+':'+('0'+(s%60)).slice(-2);}
+function hm(ms){var m=Math.floor(ms/60000);return Math.floor(m/60)+' h '+('0'+(m%60)).slice(-2)+' min';}
+function dist(a,b){
+  if(!a||!b) return null;
+  var R=6371000,r=Math.PI/180,dLat=(b.lat-a.lat)*r,dLng=(b.lng-a.lng)*r;
+  var x=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLng/2)*Math.sin(dLng/2);
+  return 2*R*Math.asin(Math.sqrt(x));
+}
+function fmtDist(m){return m==null?'':(m<1000?Math.round(m)+' m':(m/1000).toFixed(1).replace('.',',')+' km');}
+function mapsLink(p,mode){return 'https://www.google.com/maps/dir/?api=1&destination='+p.lat+','+p.lng+'&travelmode='+mode;}
+function say(t){$('msg').textContent=t||'';}
+function num(v){var n=parseFloat(String(v).replace(',','.'));return isFinite(n)&&n>=0?n:null;}
+
+/* ---------- regulación (Granollers) ---------- */
+function regulation(p,now){
+  if(!p||p.rules!=='granollers') return null;
+  var d=new Date(now),day=d.getDay(),m=d.getHours()*60+d.getMinutes();
+  function t(x){return ('0'+Math.floor(x/60)).slice(-2)+':'+('0'+(x%60)).slice(-2);}
+  if(day===0) return {pay:false,text:'Domingo: gratis todo el día'};
+  if(day===6&&d.getMonth()===7) return {pay:false,text:'Sábado de agosto: gratis'};
+  var w=[[480,840],[960,1200]];
+  for(var i=0;i<w.length;i++){
+    if(m>=w[i][0]&&m<w[i][1]) return {pay:true,text:'Regulada hasta las '+t(w[i][1])};
+    if(m<w[i][0]) return {pay:false,text:'Gratis hasta las '+t(w[i][0])};
+  }
+  return {pay:false,text:'Fuera de horario: gratis hasta mañana'};
+}
+
+/* ---------- estadísticas ---------- */
+function statsFor(id){
+  var l=db.sessions.filter(function(s){return s.destId===id&&s.tPark;});
+  var search=l.map(function(s){return (s.tPark-s.tStart)/60000;}).sort(function(a,b){return a-b;});
+  var costs=l.filter(function(s){return typeof s.cost==='number';}).map(function(s){return s.cost;});
+  function avg(a){return a.length?a.reduce(function(x,y){return x+y;},0)/a.length:null;}
+  var med=search.length?(search.length%2?search[(search.length-1)/2]:(search[search.length/2-1]+search[search.length/2])/2):null;
+  var zones={};l.forEach(function(s){var z=s.zone||'otra';zones[z]=(zones[z]||0)+1;});
+  var b={am:[],pm:[],other:[]};
+  l.forEach(function(s){
+    var h=new Date(s.tStart).getHours(),v=(s.tPark-s.tStart)/60000,wd=new Date(s.tStart).getDay();
+    if(wd===0) b.other.push(v); else if(h>=8&&h<14) b.am.push(v); else if(h>=16&&h<20) b.pm.push(v); else b.other.push(v);
+  });
+  return {n:l.length,ex:l.filter(function(s){return s.ex;}).length,avgSearch:avg(search),med:med,avgCost:avg(costs),zones:zones,b:b,avg:avg};
+}
+
+/* ---------- ubicación ---------- */
+function getPos(){
+  return new Promise(function(res){
+    try{
+      if(!navigator.geolocation) return res({err:'Este navegador no ofrece ubicación.'});
+      navigator.geolocation.getCurrentPosition(function(p){res({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy});},function(e){
+        res({err:e.code===1?'Permiso de ubicación denegado. Actívalo en los ajustes del navegador.':e.code===3?'La ubicación tardó demasiado.':'No se pudo obtener la ubicación.'});
+      },{enableHighAccuracy:true,timeout:10000,maximumAge:15000});
+    }catch(e){res({err:'La ubicación no está disponible en esta vista. Abre la página directamente en el navegador.'});}
+  });
+}
+function refreshLoc(){
+  $('locLine').textContent='Buscando tu ubicación…';
+  return getPos().then(function(p){
+    if(p.err){me=null;meErr=p.err;$('locLine').textContent=p.err;}
+    else{
+      me=p;meErr='';
+      var best=null,bd=1e9;
+      db.places.forEach(function(x){var d=dist(me,x);if(d!=null&&d<bd){bd=d;best=x;}});
+      if(!db.cur&&best&&bd<5000&&!ui.picked){db.selId=best.id;}
+      $('locLine').textContent='Ubicación lista (±'+Math.round(p.acc)+' m)'+(best?' · a '+fmtDist(bd)+' de '+best.name.split(',')[0]:'');
+    }
+    renderAll();return p;
+  });
+}
+
+/* ---------- render ---------- */
+function renderStatus(){
+  var p=sel(),r=regulation(p,Date.now());
+  if(!r){$('status').innerHTML='';return;}
+  $('status').innerHTML='<div class="status '+(r.pay?'pay':'free')+'"><strong>'+(r.pay?'Ahora toca pagar':'Ahora es gratis')+'</strong>'+esc(r.text)+'. No detecta festivos.</div>';
+}
+function destOptions(){
+  return db.places.map(function(p){return '<option value="'+esc(p.id)+'"'+(p.id===sel().id?' selected':'')+'>'+esc(p.name)+'</option>';}).join('');
+}
+function renderMain(){
+  var c=db.cur,p=sel(),h='';
+  if(!c){
+    var st=statsFor(p.id),d=dist(me,p);
+    h='<h2>¿A dónde vas?</h2><div><label for="dest">Destino</label><select id="dest">'+destOptions()+'</select></div>'+
+      '<p class="muted">'+(d!=null?'Estás a '+fmtDist(d)+' en línea recta. ':'')+(st.n?'Aquí sueles tardar '+mins(st.avgSearch)+' en aparcar'+(st.avgCost!=null?' y pagar '+money(st.avgCost):'')+'.':'Aún sin datos de este destino.')+'</p>'+
+      '<div class="row"><a class="btn ghost" href="'+mapsLink(p,'driving')+'" target="_blank" rel="noopener">Cómo llegar</a></div>'+
+      '<button class="full" data-act="start" type="button">Empiezo a buscar sitio</button>';
+  }else if(c.phase==='searching'){
+    h='<h2>Buscando sitio cerca de '+esc(p.name.split(',')[0])+'</h2><div class="timer" id="timer">'+mmss(Date.now()-c.tStart)+'</div>'+
+      '<p class="muted">Empezaste a las '+hhmm(c.tStart)+'.</p>'+
+      '<button class="full" data-act="park" type="button">He aparcado</button>'+
+      '<button class="full ghost" data-act="cancel" type="button">Cancelar</button>';
+  }else if(c.phase==='form'){
+    h='<h2>Has tardado '+mins((c.tPark-c.tStart)/60000)+' en aparcar</h2>'+
+      '<fieldset style="border:0;padding:0;margin:0"><legend class="muted" style="padding:0;margin-bottom:6px">¿Qué zona es?</legend><div class="radios">'+
+      ['verda','blava','gratis','otra'].map(function(z,i){return '<label><input type="radio" name="zone" value="'+z+'"'+(i===2?' checked':'')+'>'+ZONES[z]+'</label>';}).join('')+'</div></fieldset>'+
+      '<div><label for="cost">Cuánto has pagado (€)</label><input id="cost" inputmode="decimal" value="0" autocomplete="off"></div>'+
+      '<button class="full" data-act="saveform" type="button">Guardar</button>'+
+      '<button class="full ghost" data-act="resume" type="button">Seguir buscando</button>';
+  }else{
+    var r=regulation(p,Date.now()),dc=dist(me,c.parkPos);
+    h='<h2>Aparcado desde las '+hhmm(c.tPark)+'</h2>'+
+      '<div class="row"><span class="chip z-'+(c.zone||'otra')+'">'+ZONES[c.zone||'otra']+'</span><span class="muted" id="since">'+hm(Date.now()-c.tPark)+'</span></div>'+
+      '<p class="muted">'+(dc!=null?'Estás a '+fmtDist(dc)+' del coche. ':'')+(r?r.text+'.':'')+'</p>'+
+      (c.parkPos?'<a class="btn ghost" href="'+mapsLink(c.parkPos,'walking')+'" target="_blank" rel="noopener">Cómo volver al coche</a>':'<p class="muted">No se guardó la ubicación del coche.</p>')+
+      '<div><label for="cost">Coste final (€)</label><input id="cost" inputmode="decimal" value="'+(c.cost!=null?c.cost:0)+'" autocomplete="off"></div>'+
+      '<button class="full" data-act="leave" type="button">Me voy</button>';
+  }
+  $('main').innerHTML=h;
+}
+function renderStats(){
+  var p=sel(),s=statsFor(p.id);
+  if(!s.n){$('stats').innerHTML='<h2>Estadísticas</h2><p class="muted">Aún no hay aparcamientos registrados para este destino.</p>';return;}
+  var tot=0,z='';for(var k in s.zones)tot+=s.zones[k];
+  var colors={verda:'var(--verda)',blava:'var(--blava)',gratis:'var(--gratis)',otra:'var(--gratis)'};
+  ['verda','blava','gratis','otra'].forEach(function(k){
+    if(!s.zones[k])return;
+    z+='<div><div class="row between"><span class="chip z-'+k+'">'+ZONES[k]+'</span><span class="muted">'+s.zones[k]+' de '+tot+'</span></div><div class="bar" aria-hidden="true"><i style="width:'+(100*s.zones[k]/tot)+'%;background:'+colors[k]+'"></i></div></div>';
+  });
+  function b(n,a){return '<li><span>'+n+'</span><span>'+(a.length?mins(s.avg(a))+' · '+a.length+(a.length===1?' vez':' veces'):'sin datos')+'</span></li>';}
+  $('stats').innerHTML='<h2>Estadísticas de '+esc(p.name.split(',')[0])+'</h2>'+
+    '<div class="grid3"><div class="stat"><b>'+mins(s.avgSearch)+'</b><span>buscando sitio (media)</span></div><div class="stat"><b>'+mins(s.med)+'</b><span>mediana</span></div><div class="stat"><b>'+(s.avgCost!=null?money(s.avgCost):'—')+'</b><span>pago medio</span></div></div>'+
+    '<div class="zones">'+z+'</div>'+
+    '<div><p class="muted" style="margin-bottom:4px">Tiempo buscando según la hora</p><ul class="hist">'+b('Mañana 8–14 h',s.b.am)+b('Tarde 16–20 h',s.b.pm)+b('Domingos y resto',s.b.other)+'</ul></div>'+
+    (s.ex?'<p class="muted">Incluye '+s.ex+' registros de ejemplo. <button class="ghost small" data-act="clearex" type="button">Borrar ejemplos</button></p>':'');
+}
+function renderHistory(){
+  var l=db.sessions.slice().sort(function(a,b){return b.tStart-a.tStart;}).slice(0,8);
+  $('history').innerHTML='<h2>Últimos aparcamientos</h2>'+(l.length?'<ul class="hist">'+l.map(function(s){
+    var pl=place(s.destId);
+    return '<li><div><div>'+dayLabel(s.tStart)+' · '+hhmm(s.tStart)+(s.ex?' <span class="tag">Ejemplo</span>':'')+'</div><div class="muted">'+esc(pl?pl.name.split(',')[0]:'Destino')+' · buscando '+mins((s.tPark-s.tStart)/60000)+(s.dToDest!=null?' · a '+fmtDist(s.dToDest)+' del destino':'')+'</div></div><div style="text-align:right"><span class="chip z-'+(s.zone||'otra')+'">'+ZONES[s.zone||'otra']+'</span><div class="muted">'+money(s.cost)+'</div></div></li>';
+  }).join('')+'</ul>':'<p class="muted">Todavía no hay registros.</p>');
+}
+function renderPlaces(){
+  $('places').innerHTML='<h2>Añadir destino</h2>'+
+    '<div><label for="pname">Nombre</label><input id="pname" autocomplete="off" placeholder="Hospital, estación…"></div>'+
+    '<div class="row"><div style="flex:1;min-width:120px"><label for="plat">Latitud</label><input id="plat" inputmode="decimal" autocomplete="off"></div><div style="flex:1;min-width:120px"><label for="plng">Longitud</label><input id="plng" inputmode="decimal" autocomplete="off"></div></div>'+
+    '<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="prules" style="width:auto;min-height:0">Aplicar el horario de zona azul y verde de Granollers</label>'+
+    '<button class="full" data-act="addhere" type="button">Guardar con mi ubicación actual</button>'+
+    '<button class="full ghost" data-act="addcoords" type="button">Guardar con estas coordenadas</button>';
+}
+function renderBackup(){
+  $('backup').innerHTML='<h2>Copia de seguridad</h2><p class="muted">Los datos se guardan solo en este navegador. Copia el texto y guárdalo donde quieras.</p>'+
+    '<div><label for="bk">Copia (JSON)</label><textarea id="bk" spellcheck="false"></textarea></div>'+
+    '<div class="row"><button class="ghost small" data-act="export" type="button">Generar y copiar</button><button class="ghost small" data-act="import" type="button">Restaurar desde el texto</button></div>';
+}
+function renderAll(){renderStatus();renderMain();renderStats();renderHistory();}
+
+/* ---------- acciones ---------- */
+function act(a){
+  var c=db.cur,p=sel();
+  if(a==='loc'){refreshLoc();return;}
+  if(a==='start'){
+    db.cur={destId:p.id,tStart:Date.now(),phase:'searching'};save();renderAll();
+    getPos().then(function(r){if(db.cur&&!r.err){db.cur.startPos={lat:r.lat,lng:r.lng};me=r;save();}});
+  }else if(a==='cancel'){db.cur=null;save();renderAll();}
+  else if(a==='park'){
+    c.tPark=Date.now();c.phase='form';save();renderAll();
+    getPos().then(function(r){if(db.cur&&!r.err){db.cur.parkPos={lat:r.lat,lng:r.lng};me=r;save();}});
+  }else if(a==='resume'){delete c.tPark;c.phase='searching';save();renderAll();}
+  else if(a==='saveform'){
+    var z=document.querySelector('input[name="zone"]:checked');
+    c.zone=z?z.value:'otra';c.cost=num($('cost').value)||0;c.phase='parked';save();renderAll();
+  }else if(a==='leave'){
+    var cost=num($('cost').value);
+    var dd=c.parkPos?dist(c.parkPos,p):null;
+    db.sessions.push({id:'s'+Date.now(),destId:c.destId,tStart:c.tStart,tPark:c.tPark,tEnd:Date.now(),zone:c.zone,cost:cost==null?c.cost:cost,startPos:c.startPos||null,parkPos:c.parkPos||null,dToDest:dd==null?undefined:Math.round(dd)});
+    db.cur=null;save();say('Aparcamiento guardado.');renderAll();
+  }else if(a==='clearex'){
+    db.sessions=db.sessions.filter(function(s){return !s.ex;});save();renderAll();
+  }else if(a==='addhere'||a==='addcoords'){
+    var name=$('pname').value.trim(),pos=null;
+    if(!name){say('Escribe un nombre para el destino.');return;}
+    function add(lat,lng){
+      db.places.push({id:'p'+Date.now(),name:name,lat:lat,lng:lng,rules:$('prules').checked?'granollers':''});
+      db.selId=db.places[db.places.length-1].id;ui.picked=true;save();say('Destino guardado.');renderAll();renderPlaces();
+    }
+    if(a==='addhere'){
+      getPos().then(function(r){if(r.err){say(r.err);return;}me=r;add(r.lat,r.lng);});
+    }else{
+      var la=parseFloat(String($('plat').value).replace(',','.')),lo=parseFloat(String($('plng').value).replace(',','.'));
+      if(!isFinite(la)||!isFinite(lo)||Math.abs(la)>90||Math.abs(lo)>180){say('Revisa las coordenadas.');return;}
+      add(la,lo);
+    }
+  }else if(a==='export'){
+    var t=JSON.stringify(db);$('bk').value=t;$('bk').select();
+    try{navigator.clipboard.writeText(t).then(function(){say('Copiado al portapapeles.');},function(){say('Selecciona el texto y cópialo a mano.');});}catch(e){say('Selecciona el texto y cópialo a mano.');}
+  }else if(a==='import'){
+    try{
+      var d=JSON.parse($('bk').value);
+      if(!d||!Array.isArray(d.places)||!Array.isArray(d.sessions)||!d.places.length) throw 0;
+      db=d;save();say('Datos restaurados.');renderAll();
+    }catch(e){say('El texto no es una copia válida.');}
+  }
+}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-act]');if(b)act(b.getAttribute('data-act'));});
+document.addEventListener('change',function(e){
+  if(e.target.id==='dest'){db.selId=e.target.value;ui.picked=true;save();renderAll();}
+});
+/* temporizador */
+setInterval(function(){
+  var c=db.cur;if(!c) return;
+  var t=$('timer');if(t&&c.phase==='searching') t.textContent=mmss(Date.now()-c.tStart);
+  var s=$('since');if(s&&c.phase==='parked') s.textContent=hm(Date.now()-c.tPark);
+},1000);
+
+renderAll();renderPlaces();renderBackup();
+refreshLoc();
+})();
+</script>
+</body>
+</html>
